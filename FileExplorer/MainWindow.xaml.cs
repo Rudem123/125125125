@@ -260,7 +260,10 @@ namespace FileExplorer
             var items = GetSelectedItems();
             if (items.Count > 0 && !items[0].IsDirectory)
             {
-                try { Process.Start(new ProcessStartInfo("notepad.exe", items[0].FullPath) { UseShellExecute = true }); }
+                try 
+                { 
+                    Process.Start(new ProcessStartInfo("notepad.exe", $"\"{items[0].FullPath}\"") { UseShellExecute = true }); 
+                }
                 catch (Exception ex) { MessageBox.Show(ex.Message); }
             }
         }
