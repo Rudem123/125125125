@@ -110,10 +110,15 @@ namespace FileExplorer
         private long GetDirectorySize(DirectoryInfo d)
         {
             long size = 0;
-            FileInfo[] fis = d.GetFiles();
-            foreach (FileInfo fi in fis) size += fi.Length;
-            DirectoryInfo[] dis = d.GetDirectories();
-            foreach (DirectoryInfo di in dis) size += GetDirectorySize(di);
+            try
+            {
+                FileInfo[] fis = d.GetFiles();
+                foreach (FileInfo fi in fis) size += fi.Length;
+                DirectoryInfo[] dis = d.GetDirectories();
+                foreach (DirectoryInfo di in dis) size += GetDirectorySize(di);
+            }
+            catch (UnauthorizedAccessException) { /* Игнорируем папки без доступа */ }
+            catch (Exception) { /* Игнорируем другие ошибки чтения */ }
             return size;
         }
 
