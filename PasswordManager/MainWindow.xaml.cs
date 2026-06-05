@@ -246,11 +246,26 @@ namespace PasswordManager
         private void ToggleFavorite_Click(object sender, RoutedEventArgs e)
         {
             if (PasswordsGrid.SelectedItem is not PasswordEntry entry) return;
-            var real = _allPasswords.FirstOrDefault(p => p.Site == entry.Site && p.Username == entry.Username);
-            if (real == null) return;
-            real.IsFavorite = !real.IsFavorite;
+            ToggleEntryFavorite(entry);
+        }
+
+        // Клик по звёздочке прямо в строке таблицы
+        private void FavStar_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button btn && btn.DataContext is PasswordEntry entry)
+                ToggleEntryFavorite(entry);
+        }
+
+        private void ToggleEntryFavorite(PasswordEntry entry)
+        {
+            // entry — это уже объект из _allPasswords (тот же reference)
+            entry.IsFavorite = !entry.IsFavorite;
             SaveData();
             ApplyFilter();
+
+            // Обновляем текст кнопки внизу
+            if (BtnToggleFav != null)
+                BtnToggleFav.Content = entry.IsFavorite ? "★ Убрать из избранного" : "★ В избранное";
         }
 
         // ═══════════ Действия с таблицей ═══════════

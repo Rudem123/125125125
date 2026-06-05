@@ -141,7 +141,18 @@
                           HorizontalGridLinesBrush="#EEE" BorderThickness="0" Background="Transparent"
                           RowBackground="White" AlternatingRowBackground="#FAFAFA" Margin="5">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="⭐" Binding="{Binding FavIcon}" Width="35"/>
+                        <!-- Кликабельная звёздочка прямо в строке -->
+                        <DataGridTemplateColumn Header="⭐" Width="40">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Content="{Binding FavIcon}" FontSize="16"
+                                            Background="Transparent" BorderThickness="0"
+                                            Cursor="Hand" Padding="2"
+                                            Click="FavStar_Click"
+                                            ToolTip="Нажмите чтобы добавить/убрать из избранного"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                         <DataGridTextColumn Header="Сайт / Приложение" Binding="{Binding Site}" Width="*"/>
                         <DataGridTextColumn Header="Логин / Email" Binding="{Binding Username}" Width="*"/>
                         <DataGridTextColumn Header="Пароль" Binding="{Binding PasswordDisplay}" Width="120"/>
@@ -152,9 +163,10 @@
 
             <!-- Кнопки действий -->
             <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
-                <Button Content="★ В избранное" Background="#FFC107" Foreground="#333"
+                <Button x:Name="BtnToggleFav" Content="★ В избранное" Background="#FFC107" Foreground="#333"
                         Padding="12,8" BorderThickness="0" Cursor="Hand" Margin="0,0,6,0"
-                        Click="ToggleFavorite_Click"/>
+                        Click="ToggleFavorite_Click"
+                        ToolTip="Выберите строку и нажмите чтобы переключить избранное"/>
                 <Button Content="👁 Показать пароль" Background="#17A2B8" Foreground="White"
                         Padding="12,8" BorderThickness="0" Cursor="Hand" Margin="0,0,6,0"
                         Click="ShowPassword_Click"/>
