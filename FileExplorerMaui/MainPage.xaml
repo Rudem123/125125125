@@ -2,97 +2,160 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="FileExplorerMaui.MainPage"
-             Title="Файловый менеджер">
+             Title="Файловый менеджер"
+             BackgroundColor="#F0F0F0">
 
-    <Shell.TitleView>
-        <Label Text="📁 Файловый менеджер" TextColor="White" FontSize="18" FontAttributes="Bold"
-               VerticalOptions="Center" Padding="10,0"/>
-    </Shell.TitleView>
+    <Grid RowDefinitions="Auto,*,Auto">
 
-    <Grid RowDefinitions="Auto,Auto,*,Auto">
+        <!-- ══════════ ВЕРХ: Избранное ══════════ -->
+        <ScrollView Grid.Row="0" Orientation="Horizontal" BackgroundColor="#2D2D2D" HeightRequest="38">
+            <HorizontalStackLayout x:Name="FavPanel" Padding="6,4" Spacing="6"/>
+        </ScrollView>
 
-        <!-- Путь и навигация -->
-        <Frame Grid.Row="0" Padding="10,8" CornerRadius="0" BackgroundColor="#0078D7" BorderColor="Transparent">
-            <HorizontalStackLayout Spacing="8">
-                <Button x:Name="BtnUp" Text="⬆ Вверх" Clicked="BtnUp_Click"
-                        BackgroundColor="#005A9E" TextColor="White" CornerRadius="6"
-                        Padding="10,5" FontSize="13"/>
-                <Button Text="🏠" Clicked="BtnHome_Click"
-                        BackgroundColor="#005A9E" TextColor="White" CornerRadius="6"
-                        Padding="10,5" FontSize="16"/>
-                <Label x:Name="PathLabel" Text="/" TextColor="White" FontSize="13"
-                       VerticalOptions="Center" LineBreakMode="MiddleTruncation"
-                       HorizontalOptions="FillAndExpand"/>
-            </HorizontalStackLayout>
-        </Frame>
+        <!-- ══════════ ПАНЕЛИ ══════════ -->
+        <Grid Grid.Row="1" ColumnDefinitions="*,3,*">
 
-        <!-- Поиск -->
-        <SearchBar Grid.Row="1" x:Name="SearchBar" Placeholder="🔍 Поиск файлов..."
-                   TextChanged="SearchBar_TextChanged" Margin="0" BackgroundColor="#F5F5F5"/>
+            <!-- ═══ Левая панель ═══ -->
+            <Grid Grid.Column="0" RowDefinitions="Auto,Auto,*" BackgroundColor="White">
 
-        <!-- Список файлов -->
-        <CollectionView Grid.Row="2" x:Name="FilesList" SelectionMode="Single"
-                        SelectionChanged="FilesList_SelectionChanged">
-            <CollectionView.EmptyView>
-                <Label Text="Папка пуста" HorizontalOptions="Center" VerticalOptions="Center"
-                       TextColor="Gray" Margin="0,40"/>
-            </CollectionView.EmptyView>
-            <CollectionView.ItemTemplate>
-                <DataTemplate>
-                    <Grid Padding="12,10" ColumnDefinitions="Auto,*,Auto,Auto"
-                          BackgroundColor="{Binding RowColor}">
-                        <!-- Иконка -->
-                        <Label Grid.Column="0" Text="{Binding Icon}" FontSize="22" VerticalOptions="Center" Margin="0,0,10,0"/>
-                        <!-- Имя и размер -->
-                        <VerticalStackLayout Grid.Column="1" Spacing="1">
-                            <Label Text="{Binding Name}" FontSize="14" FontAttributes="{Binding FontAttr}"/>
-                            <Label Text="{Binding Info}" TextColor="Gray" FontSize="11"/>
-                        </VerticalStackLayout>
-                        <!-- Звезда -->
-                        <Label Grid.Column="2" Text="{Binding FavIcon}" FontSize="16"
-                               VerticalOptions="Center" Margin="5,0"/>
-                        <!-- Дата -->
-                        <Label Grid.Column="3" Text="{Binding Date}" TextColor="Gray" FontSize="11"
-                               VerticalOptions="Center"/>
-                    </Grid>
-                </DataTemplate>
-            </CollectionView.ItemTemplate>
-        </CollectionView>
+                <!-- Навигация левой панели -->
+                <Grid Grid.Row="0" BackgroundColor="#005A9E" Padding="4,3" ColumnDefinitions="Auto,Auto,Auto,*">
+                    <Button Grid.Column="0" Text="⬆" Clicked="LeftUp_Click"
+                            BackgroundColor="#0078D7" TextColor="White" Padding="6,4" CornerRadius="4" FontSize="14" Margin="0,0,3,0"/>
+                    <Button Grid.Column="1" Text="\" Clicked="LeftRoot_Click"
+                            BackgroundColor="#0078D7" TextColor="White" Padding="6,4" CornerRadius="4" FontSize="14" Margin="0,0,3,0"/>
+                    <Button Grid.Column="2" Text="🏠" Clicked="LeftHome_Click"
+                            BackgroundColor="#0078D7" TextColor="White" Padding="6,4" CornerRadius="4" FontSize="14" Margin="0,0,3,0"/>
+                    <Border Grid.Column="3" BackgroundColor="#003F75" StrokeShape="RoundRectangle 4" Padding="6,4">
+                        <Label x:Name="LeftPathLabel" Text="/" TextColor="White" FontSize="12"
+                               VerticalOptions="Center" LineBreakMode="MiddleTruncation"/>
+                    </Border>
+                </Grid>
 
-        <!-- Панель действий -->
-        <Frame Grid.Row="3" Padding="8" CornerRadius="0" BackgroundColor="#F0F0F0" BorderColor="#DDD">
-            <VerticalStackLayout Spacing="6">
-                <!-- Выбранный элемент -->
-                <Label x:Name="SelectedLabel" Text="Ничего не выбрано" TextColor="#555"
-                       FontSize="12" LineBreakMode="MiddleTruncation"/>
-                <!-- Кнопки -->
-                <ScrollView Orientation="Horizontal">
-                    <HorizontalStackLayout Spacing="6">
-                        <Button Text="📂 Открыть" Clicked="BtnOpen_Click"
-                                BackgroundColor="#0078D7" TextColor="White" CornerRadius="6" Padding="10,6" FontSize="12"/>
-                        <Button Text="⭐" Clicked="BtnFav_Click"
-                                BackgroundColor="#FFC107" TextColor="#333" CornerRadius="6" Padding="10,6" FontSize="14"
-                                ToolTipProperties.Text="Добавить в избранное"/>
-                        <Button Text="📋 Копировать" Clicked="BtnCopy_Click"
-                                BackgroundColor="#6C757D" TextColor="White" CornerRadius="6" Padding="10,6" FontSize="12"/>
-                        <Button Text="✏️ Переименовать" Clicked="BtnRename_Click"
-                                BackgroundColor="#17A2B8" TextColor="White" CornerRadius="6" Padding="10,6" FontSize="12"/>
-                        <Button Text="🗑 Удалить" Clicked="BtnDelete_Click"
-                                BackgroundColor="#DC3545" TextColor="White" CornerRadius="6" Padding="10,6" FontSize="12"/>
-                        <Button Text="📄 Новый файл" Clicked="BtnNewFile_Click"
-                                BackgroundColor="#28A745" TextColor="White" CornerRadius="6" Padding="10,6" FontSize="12"/>
-                        <Button Text="📁 Новая папка" Clicked="BtnNewDir_Click"
-                                BackgroundColor="#28A745" TextColor="White" CornerRadius="6" Padding="10,6" FontSize="12"/>
-                        <Button Text="📊 Размер" Clicked="BtnCalcSize_Click"
-                                BackgroundColor="#343A40" TextColor="White" CornerRadius="6" Padding="10,6" FontSize="12"/>
-                    </HorizontalStackLayout>
-                </ScrollView>
+                <!-- Заголовки колонок левой панели -->
+                <Grid Grid.Row="1" BackgroundColor="#E0E0E0" Padding="8,4"
+                      ColumnDefinitions="Auto,*,80,90">
+                    <Label Grid.Column="0" Text="" WidthRequest="24"/>
+                    <Label Grid.Column="1" Text="Имя" FontAttributes="Bold" FontSize="12"/>
+                    <Label Grid.Column="2" Text="Размер" FontAttributes="Bold" FontSize="12" HorizontalTextAlignment="End"/>
+                    <Label Grid.Column="3" Text="Дата" FontAttributes="Bold" FontSize="12"/>
+                </Grid>
 
-                <!-- Избранное -->
-                <ScrollView Orientation="Horizontal" x:Name="FavScroll" IsVisible="False">
-                    <HorizontalStackLayout x:Name="FavPanel" Spacing="6"/>
-                </ScrollView>
-            </VerticalStackLayout>
-        </Frame>
+                <!-- Список файлов левой панели -->
+                <CollectionView Grid.Row="2" x:Name="LeftList" SelectionMode="Single"
+                                SelectionChanged="LeftList_SelectionChanged"
+                                BackgroundColor="White">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Padding="6,7" ColumnDefinitions="Auto,*,80,90"
+                                  BackgroundColor="{Binding RowBg}">
+                                <Label Grid.Column="0" Text="{Binding Icon}" FontSize="16" VerticalOptions="Center" WidthRequest="24"/>
+                                <Label Grid.Column="1" Text="{Binding Name}" FontSize="13"
+                                       FontAttributes="{Binding FontAttr}" VerticalOptions="Center"
+                                       LineBreakMode="MiddleTruncation"/>
+                                <Label Grid.Column="2" Text="{Binding SizeStr}" FontSize="11"
+                                       TextColor="Gray" VerticalOptions="Center" HorizontalTextAlignment="End"/>
+                                <Label Grid.Column="3" Text="{Binding Date}" FontSize="11"
+                                       TextColor="Gray" VerticalOptions="Center"/>
+                            </Grid>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </Grid>
+
+            <!-- Разделитель -->
+            <BoxView Grid.Column="1" BackgroundColor="#A0A0A0"/>
+
+            <!-- ═══ Правая панель ═══ -->
+            <Grid Grid.Column="2" RowDefinitions="Auto,Auto,*" BackgroundColor="White">
+
+                <!-- Навигация правой панели -->
+                <Grid Grid.Row="0" BackgroundColor="#005A9E" Padding="4,3" ColumnDefinitions="Auto,Auto,Auto,*">
+                    <Button Grid.Column="0" Text="⬆" Clicked="RightUp_Click"
+                            BackgroundColor="#0078D7" TextColor="White" Padding="6,4" CornerRadius="4" FontSize="14" Margin="0,0,3,0"/>
+                    <Button Grid.Column="1" Text="\" Clicked="RightRoot_Click"
+                            BackgroundColor="#0078D7" TextColor="White" Padding="6,4" CornerRadius="4" FontSize="14" Margin="0,0,3,0"/>
+                    <Button Grid.Column="2" Text="🏠" Clicked="RightHome_Click"
+                            BackgroundColor="#0078D7" TextColor="White" Padding="6,4" CornerRadius="4" FontSize="14" Margin="0,0,3,0"/>
+                    <Border Grid.Column="3" BackgroundColor="#003F75" StrokeShape="RoundRectangle 4" Padding="6,4">
+                        <Label x:Name="RightPathLabel" Text="/" TextColor="White" FontSize="12"
+                               VerticalOptions="Center" LineBreakMode="MiddleTruncation"/>
+                    </Border>
+                </Grid>
+
+                <!-- Заголовки колонок правой панели -->
+                <Grid Grid.Row="1" BackgroundColor="#E0E0E0" Padding="8,4"
+                      ColumnDefinitions="Auto,*,80,90">
+                    <Label Grid.Column="0" Text="" WidthRequest="24"/>
+                    <Label Grid.Column="1" Text="Имя" FontAttributes="Bold" FontSize="12"/>
+                    <Label Grid.Column="2" Text="Размер" FontAttributes="Bold" FontSize="12" HorizontalTextAlignment="End"/>
+                    <Label Grid.Column="3" Text="Дата" FontAttributes="Bold" FontSize="12"/>
+                </Grid>
+
+                <!-- Список файлов правой панели -->
+                <CollectionView Grid.Row="2" x:Name="RightList" SelectionMode="Single"
+                                SelectionChanged="RightList_SelectionChanged"
+                                BackgroundColor="White">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Padding="6,7" ColumnDefinitions="Auto,*,80,90"
+                                  BackgroundColor="{Binding RowBg}">
+                                <Label Grid.Column="0" Text="{Binding Icon}" FontSize="16" VerticalOptions="Center" WidthRequest="24"/>
+                                <Label Grid.Column="1" Text="{Binding Name}" FontSize="13"
+                                       FontAttributes="{Binding FontAttr}" VerticalOptions="Center"
+                                       LineBreakMode="MiddleTruncation"/>
+                                <Label Grid.Column="2" Text="{Binding SizeStr}" FontSize="11"
+                                       TextColor="Gray" VerticalOptions="Center" HorizontalTextAlignment="End"/>
+                                <Label Grid.Column="3" Text="{Binding Date}" FontSize="11"
+                                       TextColor="Gray" VerticalOptions="Center"/>
+                            </Grid>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </Grid>
+        </Grid>
+
+        <!-- ══════════ НИЗ: Статус + Кнопки (как в Double Commander) ══════════ -->
+        <Grid Grid.Row="2" RowDefinitions="Auto,Auto" BackgroundColor="#F0F0F0">
+
+            <!-- Статус -->
+            <Label Grid.Row="0" x:Name="StatusLabel"
+                   Text="Выберите файл или папку" FontSize="11" TextColor="#555"
+                   Padding="8,3" BackgroundColor="#E8E8E8"/>
+
+            <!-- Кнопки F2-F8 -->
+            <ScrollView Grid.Row="1" Orientation="Horizontal">
+                <HorizontalStackLayout Padding="4,4" Spacing="4">
+                    <Button Text="F2 Переим." Clicked="BtnRename_Click"
+                            BackgroundColor="#F0F0F0" TextColor="Black" BorderColor="#A0A0A0" BorderWidth="1"
+                            CornerRadius="3" Padding="10,5" FontSize="12"/>
+                    <Button Text="F3 Просмотр" Clicked="BtnView_Click"
+                            BackgroundColor="#F0F0F0" TextColor="Black" BorderColor="#A0A0A0" BorderWidth="1"
+                            CornerRadius="3" Padding="10,5" FontSize="12"/>
+                    <Button Text="F5 Копир." Clicked="BtnCopy_Click"
+                            BackgroundColor="#F0F0F0" TextColor="Black" BorderColor="#A0A0A0" BorderWidth="1"
+                            CornerRadius="3" Padding="10,5" FontSize="12"/>
+                    <Button Text="F6 Перемест." Clicked="BtnMove_Click"
+                            BackgroundColor="#F0F0F0" TextColor="Black" BorderColor="#A0A0A0" BorderWidth="1"
+                            CornerRadius="3" Padding="10,5" FontSize="12"/>
+                    <Button Text="F7 Папка" Clicked="BtnNewDir_Click"
+                            BackgroundColor="#F0F0F0" TextColor="Black" BorderColor="#A0A0A0" BorderWidth="1"
+                            CornerRadius="3" Padding="10,5" FontSize="12"/>
+                    <Button Text="F8 Удалить" Clicked="BtnDelete_Click"
+                            BackgroundColor="#DC3545" TextColor="White" BorderColor="#DC3545" BorderWidth="1"
+                            CornerRadius="3" Padding="10,5" FontSize="12"/>
+                    <Button Text="⭐ Избр." Clicked="BtnFav_Click"
+                            BackgroundColor="#FFC107" TextColor="#333" BorderColor="#FFC107" BorderWidth="1"
+                            CornerRadius="3" Padding="10,5" FontSize="12"/>
+                    <Button Text="📊 Размер" Clicked="BtnCalcSize_Click"
+                            BackgroundColor="#343A40" TextColor="White" BorderColor="#343A40" BorderWidth="1"
+                            CornerRadius="3" Padding="10,5" FontSize="12"/>
+                    <Button Text="F10 Файл" Clicked="BtnNewFile_Click"
+                            BackgroundColor="#F0F0F0" TextColor="Black" BorderColor="#A0A0A0" BorderWidth="1"
+                            CornerRadius="3" Padding="10,5" FontSize="12"/>
+                </HorizontalStackLayout>
+            </ScrollView>
+        </Grid>
+
     </Grid>
 </ContentPage>
