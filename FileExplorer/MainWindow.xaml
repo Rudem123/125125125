@@ -1,7 +1,8 @@
 <Window x:Class="FileExplorer.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Double Commander Clone" Height="700" Width="1100" WindowStartupLocation="CenterScreen">
+        Title="Файловый менеджер" Height="700" Width="1100" WindowStartupLocation="CenterScreen"
+        KeyDown="MainWindow_KeyDown">
     <Window.Resources>
         <Style TargetType="DataGrid">
             <Setter Property="AutoGenerateColumns" Value="False"/>
@@ -30,42 +31,56 @@
 
     <Grid Background="#F0F0F0">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/> <!-- Menu -->
-            <RowDefinition Height="Auto"/> <!-- Drives/Path -->
-            <RowDefinition Height="*"/>    <!-- Panes -->
-            <RowDefinition Height="Auto"/> <!-- Status -->
-            <RowDefinition Height="Auto"/> <!-- Command Line -->
-            <RowDefinition Height="Auto"/> <!-- Bottom Buttons -->
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- 1. Menu -->
+        <!-- 1. Меню -->
         <Menu Grid.Row="0" Background="#F0F0F0" Padding="0,2">
-            <MenuItem Header="Files">
-                <MenuItem Header="New File" Click="CreateFile_Click"/>
-                <MenuItem Header="Exit" Click="Exit_Click"/>
+            <MenuItem Header="Файл">
+                <MenuItem Header="Создать файл" Click="CreateFile_Click"/>
+                <MenuItem Header="Создать папку (F7)" Click="MakeDir_Click"/>
+                <Separator/>
+                <MenuItem Header="Выход" Click="Exit_Click"/>
             </MenuItem>
-            <MenuItem Header="Mark"/>
-            <MenuItem Header="Commands"/>
-            <MenuItem Header="Network"/>
-            <MenuItem Header="Tabs"/>
-            <MenuItem Header="Favorites" Name="FavoritesMenu">
-                <MenuItem Header="Add current path" Click="AddFavorite_Click"/>
+            <MenuItem Header="Действия">
+                <MenuItem Header="Просмотр встроенный (F3)" Click="View_Click"/>
+                <MenuItem Header="Открыть внешне" Click="OpenExternal_Click"/>
+                <MenuItem Header="Редактировать (F4)" Click="Edit_Click"/>
+                <Separator/>
+                <MenuItem Header="Копировать (F5)" Click="Copy_Click"/>
+                <MenuItem Header="Переместить (F6)" Click="Move_Click"/>
+                <MenuItem Header="Переименовать (F2)" Click="Rename_Click"/>
+                <MenuItem Header="Удалить (F8)" Click="Delete_Click"/>
+                <Separator/>
+                <MenuItem Header="Рассчитать размер папки" Click="CalcSize_Click"/>
+            </MenuItem>
+            <MenuItem Header="Избранное" Name="FavoritesMenu">
+                <MenuItem Header="Добавить текущий путь" Click="AddFavorite_Click"/>
+                <MenuItem Header="Добавить выбранный элемент" Click="AddFavoriteItem_Click"/>
                 <Separator/>
             </MenuItem>
-            <MenuItem Header="Show">
-                <MenuItem Header="Refresh" Click="Refresh_Click"/>
+            <MenuItem Header="Вид">
+                <MenuItem Header="Обновить (F9)" Click="Refresh_Click"/>
+                <Separator/>
+                <MenuItem Header="Таблица" Name="MenuViewTable" Click="ViewTable_Click" IsChecked="True"/>
+                <MenuItem Header="Список" Name="MenuViewList" Click="ViewList_Click"/>
+                <MenuItem Header="Плитка" Name="MenuViewTiles" Click="ViewTiles_Click"/>
             </MenuItem>
         </Menu>
 
-        <!-- 2. Drives & Paths -->
+        <!-- 2. Диски и пути -->
         <Grid Grid.Row="1" Margin="2">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="5"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
-            
-            <!-- Left Path & Drives -->
+
+            <!-- Левая панель -->
             <Grid Grid.Column="0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -73,19 +88,16 @@
                 </Grid.RowDefinitions>
                 <StackPanel Orientation="Horizontal" Grid.Row="0" Margin="0,0,0,2">
                     <ComboBox Name="LeftDriveCombo" Width="50" SelectionChanged="LeftDriveCombo_SelectionChanged" Margin="0,0,5,0"/>
-                    <TextBlock Text="[" VerticalAlignment="Center"/>
-                    <TextBlock Name="LeftDriveLabel" Text="C:" VerticalAlignment="Center" FontWeight="Bold"/>
-                    <TextBlock Text="]" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <Button Content=" \ " Margin="2,0" Click="LeftRoot_Click"/>
-                    <Button Content=" .. " Margin="2,0" Click="LeftUp_Click"/>
-                    <Button Content=" ~ " Margin="2,0" Click="LeftHome_Click"/>
+                    <Button Content=" \ " Margin="2,0" Click="LeftRoot_Click" ToolTip="В корень"/>
+                    <Button Content=" .. " Margin="2,0" Click="LeftUp_Click" ToolTip="На уровень вверх"/>
+                    <Button Content=" ~ " Margin="2,0" Click="LeftHome_Click" ToolTip="Домашняя папка"/>
                 </StackPanel>
                 <Border Grid.Row="1" BorderBrush="#A0A0A0" BorderThickness="1" Background="#D3E3F0" Padding="2">
                     <TextBlock Name="LeftPathBox" Text="C:\" FontWeight="Bold"/>
                 </Border>
             </Grid>
 
-            <!-- Right Path & Drives -->
+            <!-- Правая панель -->
             <Grid Grid.Column="2">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -93,12 +105,9 @@
                 </Grid.RowDefinitions>
                 <StackPanel Orientation="Horizontal" Grid.Row="0" Margin="0,0,0,2">
                     <ComboBox Name="RightDriveCombo" Width="50" SelectionChanged="RightDriveCombo_SelectionChanged" Margin="0,0,5,0"/>
-                    <TextBlock Text="[" VerticalAlignment="Center"/>
-                    <TextBlock Name="RightDriveLabel" Text="C:" VerticalAlignment="Center" FontWeight="Bold"/>
-                    <TextBlock Text="]" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <Button Content=" \ " Margin="2,0" Click="RightRoot_Click"/>
-                    <Button Content=" .. " Margin="2,0" Click="RightUp_Click"/>
-                    <Button Content=" ~ " Margin="2,0" Click="RightHome_Click"/>
+                    <Button Content=" \ " Margin="2,0" Click="RightRoot_Click" ToolTip="В корень"/>
+                    <Button Content=" .. " Margin="2,0" Click="RightUp_Click" ToolTip="На уровень вверх"/>
+                    <Button Content=" ~ " Margin="2,0" Click="RightHome_Click" ToolTip="Домашняя папка"/>
                 </StackPanel>
                 <Border Grid.Row="1" BorderBrush="#A0A0A0" BorderThickness="1" Background="#D3E3F0" Padding="2">
                     <TextBlock Name="RightPathBox" Text="C:\" FontWeight="Bold"/>
@@ -106,7 +115,7 @@
             </Grid>
         </Grid>
 
-        <!-- 3. Panes -->
+        <!-- 3. Панели -->
         <Grid Grid.Row="2" Margin="2,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
@@ -114,83 +123,141 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <DataGrid Name="LeftGrid" Grid.Column="0" MouseDoubleClick="LeftGrid_MouseDoubleClick" KeyDown="LeftGrid_KeyDown">
+            <!-- Левая DataGrid (Таблица) -->
+            <DataGrid Name="LeftGrid" Grid.Column="0"
+                      MouseDoubleClick="LeftGrid_MouseDoubleClick" KeyDown="LeftGrid_KeyDown">
                 <DataGrid.Columns>
-                    <DataGridTemplateColumn Header="Name" Width="*">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate>
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="{Binding Icon}" Margin="2,0,5,0" Foreground="{Binding IconColor}"/>
-                                    <TextBlock Text="{Binding Name}" FontWeight="{Binding FontWeight}"/>
-                                </StackPanel>
-                            </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
-                    <DataGridTextColumn Header="Ext" Binding="{Binding Ext}" Width="60"/>
-                    <DataGridTextColumn Header="Size" Binding="{Binding SizeStr}" Width="90">
+                    <DataGridTextColumn Header="Имя" Binding="{Binding Name}" Width="*">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock">
-                                <Setter Property="HorizontalAlignment" Value="Right" />
+                                <Setter Property="FontWeight" Value="{Binding FontWeight}"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Тип" Binding="{Binding Ext}" Width="60"/>
+                    <DataGridTextColumn Header="Размер" Binding="{Binding SizeStr}" Width="90">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="HorizontalAlignment" Value="Right"/>
                                 <Setter Property="Margin" Value="0,0,5,0"/>
                             </Style>
                         </DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
-                    <DataGridTextColumn Header="Date" Binding="{Binding Date}" Width="130"/>
+                    <DataGridTextColumn Header="Дата" Binding="{Binding Date}" Width="130"/>
                 </DataGrid.Columns>
             </DataGrid>
+
+            <!-- Левый ListView (Список) -->
+            <ListView Name="LeftListView" Grid.Column="0" Visibility="Collapsed"
+                      MouseDoubleClick="LeftGrid_MouseDoubleClick" KeyDown="LeftGrid_KeyDown">
+                <ListView.View>
+                    <GridView>
+                        <GridViewColumn Header="Имя" Width="300" DisplayMemberBinding="{Binding Name}"/>
+                        <GridViewColumn Header="Размер" Width="100" DisplayMemberBinding="{Binding SizeStr}"/>
+                    </GridView>
+                </ListView.View>
+            </ListView>
+
+            <!-- Левый WrapPanel (Плитка) -->
+            <ListBox Name="LeftTilesView" Grid.Column="0" Visibility="Collapsed"
+                     MouseDoubleClick="LeftGrid_MouseDoubleClick" KeyDown="LeftGrid_KeyDown"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel/>
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Border Width="120" Height="70" Margin="3" Padding="5" BorderBrush="#CCC" BorderThickness="1"
+                                CornerRadius="4" Background="{Binding TileBackground}">
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <TextBlock Text="{Binding TileIcon}" FontSize="20" HorizontalAlignment="Center"/>
+                                <TextBlock Text="{Binding DisplayName}" FontSize="11" TextTrimming="CharacterEllipsis"
+                                           HorizontalAlignment="Center" Margin="0,3,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
 
             <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch" Background="Transparent"/>
 
-            <DataGrid Name="RightGrid" Grid.Column="2" MouseDoubleClick="RightGrid_MouseDoubleClick" KeyDown="RightGrid_KeyDown">
+            <!-- Правая DataGrid (Таблица) -->
+            <DataGrid Name="RightGrid" Grid.Column="2"
+                      MouseDoubleClick="RightGrid_MouseDoubleClick" KeyDown="RightGrid_KeyDown">
                 <DataGrid.Columns>
-                    <DataGridTemplateColumn Header="Name" Width="*">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate>
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="{Binding Icon}" Margin="2,0,5,0" Foreground="{Binding IconColor}"/>
-                                    <TextBlock Text="{Binding Name}" FontWeight="{Binding FontWeight}"/>
-                                </StackPanel>
-                            </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                    </DataGridTemplateColumn>
-                    <DataGridTextColumn Header="Ext" Binding="{Binding Ext}" Width="60"/>
-                    <DataGridTextColumn Header="Size" Binding="{Binding SizeStr}" Width="90">
+                    <DataGridTextColumn Header="Имя" Binding="{Binding Name}" Width="*">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock">
-                                <Setter Property="HorizontalAlignment" Value="Right" />
+                                <Setter Property="FontWeight" Value="{Binding FontWeight}"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Тип" Binding="{Binding Ext}" Width="60"/>
+                    <DataGridTextColumn Header="Размер" Binding="{Binding SizeStr}" Width="90">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="HorizontalAlignment" Value="Right"/>
                                 <Setter Property="Margin" Value="0,0,5,0"/>
                             </Style>
                         </DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
-                    <DataGridTextColumn Header="Date" Binding="{Binding Date}" Width="130"/>
+                    <DataGridTextColumn Header="Дата" Binding="{Binding Date}" Width="130"/>
                 </DataGrid.Columns>
             </DataGrid>
+
+            <!-- Правый ListView (Список) -->
+            <ListView Name="RightListView" Grid.Column="2" Visibility="Collapsed"
+                      MouseDoubleClick="RightGrid_MouseDoubleClick" KeyDown="RightGrid_KeyDown">
+                <ListView.View>
+                    <GridView>
+                        <GridViewColumn Header="Имя" Width="300" DisplayMemberBinding="{Binding Name}"/>
+                        <GridViewColumn Header="Размер" Width="100" DisplayMemberBinding="{Binding SizeStr}"/>
+                    </GridView>
+                </ListView.View>
+            </ListView>
+
+            <!-- Правый WrapPanel (Плитка) -->
+            <ListBox Name="RightTilesView" Grid.Column="2" Visibility="Collapsed"
+                     MouseDoubleClick="RightGrid_MouseDoubleClick" KeyDown="RightGrid_KeyDown"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel/>
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Border Width="120" Height="70" Margin="3" Padding="5" BorderBrush="#CCC" BorderThickness="1"
+                                CornerRadius="4" Background="{Binding TileBackground}">
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <TextBlock Text="{Binding TileIcon}" FontSize="20" HorizontalAlignment="Center"/>
+                                <TextBlock Text="{Binding DisplayName}" FontSize="11" TextTrimming="CharacterEllipsis"
+                                           HorizontalAlignment="Center" Margin="0,3,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
         </Grid>
 
-        <!-- 4. Status (Selected) -->
+        <!-- 4. Статус -->
         <Grid Grid.Row="3" Margin="2,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="5"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
-            <TextBlock Name="LeftStatus" Grid.Column="0" Text="Selected: 0 B of 0 files" Margin="2"/>
-            <TextBlock Name="RightStatus" Grid.Column="2" Text="Selected: 0 B of 0 files" Margin="2"/>
+            <TextBlock Name="LeftStatus" Grid.Column="0" Text="Выбрано: 0 файлов" Margin="2"/>
+            <TextBlock Name="RightStatus" Grid.Column="2" Text="Выбрано: 0 файлов" Margin="2"/>
         </Grid>
 
-        <!-- 5. Command Line -->
         <Grid Grid.Row="4" Margin="2">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-            <TextBlock Name="CmdPromptLabel" Text="C:\>" Grid.Column="0" Margin="2,2,5,2" VerticalAlignment="Center"/>
-            <TextBox Name="CmdBox" Grid.Column="1" KeyDown="CmdBox_KeyDown"/>
-        </Grid>
-
-        <!-- 6. Bottom Buttons -->
-        <Grid Grid.Row="5" Margin="2">
-            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="*"/>
@@ -199,13 +266,16 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
-            <Button Style="{StaticResource FooterButton}" Content="View F3" Grid.Column="0" Click="View_Click"/>
-            <Button Style="{StaticResource FooterButton}" Content="Edit F4" Grid.Column="1" Click="Edit_Click"/>
-            <Button Style="{StaticResource FooterButton}" Content="Copy F5" Grid.Column="2" Click="Copy_Click"/>
-            <Button Style="{StaticResource FooterButton}" Content="Move F6" Grid.Column="3" Click="Move_Click"/>
-            <Button Style="{StaticResource FooterButton}" Content="MkDir F7" Grid.Column="4" Click="MakeDir_Click"/>
-            <Button Style="{StaticResource FooterButton}" Content="Delete F8" Grid.Column="5" Click="Delete_Click"/>
-            <Button Style="{StaticResource FooterButton}" Content="Exit Alt+X" Grid.Column="6" Click="Exit_Click"/>
+            <Button Style="{StaticResource FooterButton}" Content="F2 Переимен." Grid.Column="0" Click="Rename_Click"/>
+            <Button Style="{StaticResource FooterButton}" Content="F3 Просмотр" Grid.Column="1" Click="View_Click"/>
+            <Button Style="{StaticResource FooterButton}" Content="F4 Редакт." Grid.Column="2" Click="Edit_Click"/>
+            <Button Style="{StaticResource FooterButton}" Content="F5 Копир." Grid.Column="3" Click="Copy_Click"/>
+            <Button Style="{StaticResource FooterButton}" Content="F6 Перемест." Grid.Column="4" Click="Move_Click"/>
+            <Button Style="{StaticResource FooterButton}" Content="F7 Папка" Grid.Column="5" Click="MakeDir_Click"/>
+            <Button Style="{StaticResource FooterButton}" Content="F8 Удалить" Grid.Column="6" Click="Delete_Click"/>
+            <Button Style="{StaticResource FooterButton}" Content="F10 Файл" Grid.Column="7" Click="CreateFile_Click"/>
+            <Button Style="{StaticResource FooterButton}" Content="📊 Размер" Grid.Column="8" Click="CalcSize_Click" ToolTip="Рассчитать размер выбранных папок"/>
+            <Button Style="{StaticResource FooterButton}" Content="Выход" Grid.Column="9" Click="Exit_Click"/>
         </Grid>
     </Grid>
 </Window>
