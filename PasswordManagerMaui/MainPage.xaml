@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="PasswordManagerMaui.MainPage"
+             Title="Менеджер паролей">
+
+    <Shell.TitleView>
+        <Label Text="🔐 Менеджер паролей" TextColor="White" FontSize="18" FontAttributes="Bold"
+               VerticalOptions="Center" Padding="10,0"/>
+    </Shell.TitleView>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12">
+
+            <!-- Поиск -->
+            <Frame Padding="10" CornerRadius="10" HasShadow="True" BackgroundColor="White">
+                <SearchBar x:Name="SearchBar" Placeholder="🔍 Поиск по сайту / логину..."
+                           TextChanged="SearchBar_TextChanged"/>
+            </Frame>
+
+            <!-- Фильтр -->
+            <HorizontalStackLayout Spacing="10">
+                <CheckBox x:Name="ChkFavOnly" Color="#FFC107" CheckedChanged="ChkFavOnly_CheckedChanged"/>
+                <Label Text="⭐ Только избранные" VerticalOptions="Center" FontSize="14"/>
+            </HorizontalStackLayout>
+
+            <!-- Список паролей -->
+            <Frame Padding="0" CornerRadius="10" HasShadow="True" IsClippedToBounds="True" BackgroundColor="White">
+                <CollectionView x:Name="PasswordsList" SelectionMode="Single"
+                                SelectionChanged="PasswordsList_SelectionChanged"
+                                EmptyView="Нет сохранённых паролей">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Padding="12,10" ColumnDefinitions="Auto,*,Auto">
+                                <!-- Звезда -->
+                                <Button Grid.Column="0" Text="{Binding FavIcon}" FontSize="20"
+                                        BackgroundColor="Transparent" BorderWidth="0"
+                                        Padding="0" WidthRequest="36"
+                                        Command="{Binding ToggleFavCommand}"/>
+                                <!-- Инфо -->
+                                <VerticalStackLayout Grid.Column="1" Margin="8,0" Spacing="2">
+                                    <Label Text="{Binding Site}" FontAttributes="Bold" FontSize="15"/>
+                                    <Label Text="{Binding Username}" TextColor="Gray" FontSize="13"/>
+                                </VerticalStackLayout>
+                                <!-- Копировать пароль -->
+                                <Button Grid.Column="2" Text="🔑" FontSize="18"
+                                        BackgroundColor="Transparent" BorderWidth="0"
+                                        Padding="4"
+                                        Command="{Binding CopyPasswordCommand}"/>
+                            </Grid>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </Frame>
+
+            <!-- Действия с выбранной записью -->
+            <Frame x:Name="ActionsFrame" Padding="12" CornerRadius="10" HasShadow="True"
+                   BackgroundColor="#EEF4FF" IsVisible="False">
+                <VerticalStackLayout Spacing="8">
+                    <Label x:Name="SelectedLabel" FontAttributes="Bold" FontSize="14" TextColor="#0078D7"/>
+                    <HorizontalStackLayout Spacing="8" HorizontalOptions="Fill">
+                        <Button Text="📋 Логин" Clicked="CopyLogin_Click"
+                                BackgroundColor="#6C757D" TextColor="White"
+                                CornerRadius="8" HorizontalOptions="FillAndExpand"/>
+                        <Button Text="🔑 Пароль" Clicked="CopyPassword_Click"
+                                BackgroundColor="#0078D7" TextColor="White"
+                                CornerRadius="8" HorizontalOptions="FillAndExpand"/>
+                        <Button Text="👁" Clicked="ShowPassword_Click"
+                                BackgroundColor="#17A2B8" TextColor="White"
+                                CornerRadius="8" WidthRequest="50"/>
+                        <Button Text="🗑" Clicked="Delete_Click"
+                                BackgroundColor="#DC3545" TextColor="White"
+                                CornerRadius="8" WidthRequest="50"/>
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+            </Frame>
+
+            <!-- Разделитель -->
+            <BoxView HeightRequest="1" Color="#DDD" Margin="0,4"/>
+
+            <!-- Добавить новый -->
+            <Label Text="➕ Добавить пароль" FontAttributes="Bold" FontSize="16" TextColor="#333"/>
+            <Frame Padding="14" CornerRadius="10" HasShadow="True" BackgroundColor="White">
+                <VerticalStackLayout Spacing="10">
+                    <Entry x:Name="TxtSite" Placeholder="Сайт / Приложение"/>
+                    <Entry x:Name="TxtUsername" Placeholder="Логин / Email"/>
+                    <Entry x:Name="TxtPassword" Placeholder="Пароль" IsPassword="True"/>
+                    <HorizontalStackLayout Spacing="10">
+                        <Button Text="💾 Сохранить" Clicked="Save_Click"
+                                BackgroundColor="#0078D7" TextColor="White"
+                                CornerRadius="8" HorizontalOptions="FillAndExpand"/>
+                        <Button Text="⭐ В избранное" Clicked="SaveFav_Click"
+                                BackgroundColor="#FFC107" TextColor="#333"
+                                CornerRadius="8" HorizontalOptions="FillAndExpand"/>
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+            </Frame>
+
+            <!-- Разделитель -->
+            <BoxView HeightRequest="1" Color="#DDD" Margin="0,4"/>
+
+            <!-- Генератор паролей -->
+            <Label Text="⚙️ Генератор паролей" FontAttributes="Bold" FontSize="16" TextColor="#333"/>
+            <Frame Padding="14" CornerRadius="10" HasShadow="True" BackgroundColor="White">
+                <VerticalStackLayout Spacing="10">
+                    <HorizontalStackLayout Spacing="10">
+                        <Label x:Name="LenLabel" Text="Длина: 12" VerticalOptions="Center" FontSize="14"/>
+                        <Slider x:Name="LengthSlider" Minimum="6" Maximum="32" Value="12"
+                                HorizontalOptions="FillAndExpand"
+                                ValueChanged="LengthSlider_ValueChanged"/>
+                    </HorizontalStackLayout>
+                    <HorizontalStackLayout Spacing="12">
+                        <CheckBox x:Name="ChkUpper" IsChecked="True" Color="#0078D7"/>
+                        <Label Text="A-Z" VerticalOptions="Center"/>
+                        <CheckBox x:Name="ChkLower" IsChecked="True" Color="#0078D7"/>
+                        <Label Text="a-z" VerticalOptions="Center"/>
+                        <CheckBox x:Name="ChkNums" IsChecked="True" Color="#0078D7"/>
+                        <Label Text="0-9" VerticalOptions="Center"/>
+                        <CheckBox x:Name="ChkSym" IsChecked="True" Color="#0078D7"/>
+                        <Label Text="!@#$" VerticalOptions="Center"/>
+                    </HorizontalStackLayout>
+                    <Border Stroke="#DDD" StrokeShape="RoundRectangle 8" Padding="10">
+                        <Label x:Name="GenPasswordLabel" Text="" FontFamily="Courier New"
+                               FontSize="16" TextColor="#333" HorizontalOptions="Center"/>
+                    </Border>
+                    <HorizontalStackLayout Spacing="10">
+                        <Button Text="🎲 Сгенерировать" Clicked="Generate_Click"
+                                BackgroundColor="#0078D7" TextColor="White"
+                                CornerRadius="8" HorizontalOptions="FillAndExpand"/>
+                        <Button Text="📋 Скопировать" Clicked="CopyGenerated_Click"
+                                BackgroundColor="#28A745" TextColor="White"
+                                CornerRadius="8" HorizontalOptions="FillAndExpand"/>
+                        <Button Text="→ В поле" Clicked="UseGenerated_Click"
+                                BackgroundColor="#6F42C1" TextColor="White"
+                                CornerRadius="8" HorizontalOptions="FillAndExpand"/>
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+            </Frame>
+
+            <!-- Шифрование -->
+            <BoxView HeightRequest="1" Color="#DDD" Margin="0,4"/>
+            <Label Text="🔑 Мастер-пароль (шифрование AES)" FontAttributes="Bold" FontSize="16" TextColor="#333"/>
+            <Frame Padding="14" CornerRadius="10" HasShadow="True" BackgroundColor="White">
+                <VerticalStackLayout Spacing="10">
+                    <Entry x:Name="MasterPwBox" Placeholder="Введите мастер-пароль..." IsPassword="True"/>
+                    <Button Text="🔒 Применить и зашифровать" Clicked="ApplyMaster_Click"
+                            BackgroundColor="#6F42C1" TextColor="White" CornerRadius="8"/>
+                    <Label x:Name="MasterStatus" Text="⚠ Мастер-пароль не задан"
+                           TextColor="#DC3545" FontSize="12"/>
+                </VerticalStackLayout>
+            </Frame>
+
+            <!-- Экспорт -->
+            <Button Text="📊 Экспорт в CSV" Clicked="ExportCsv_Click"
+                    BackgroundColor="#1D7044" TextColor="White"
+                    CornerRadius="10" Margin="0,4"/>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

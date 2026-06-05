@@ -1,4 +1,6 @@
 <Solution>
   <Project Path="FileExplorer/FileExplorer.csproj" />
+  <Project Path="FileExplorerMaui/FileExplorerMaui.csproj" />
   <Project Path="PasswordManager/PasswordManager.csproj" />
+  <Project Path="PasswordManagerMaui/PasswordManagerMaui.csproj" />
 </Solution>
