@@ -165,20 +165,6 @@ public partial class MainPage : ContentPage
         _leftActive = true;
         _selected = e.CurrentSelection.FirstOrDefault() as FileItem;
         UpdateStatus();
-        if (_selected != null && _selected.IsDir && _selected.Name != "[..]")
-        {
-            // Двойной клик = Enter в папку, одиночный = выделение
-        }
-        else if (_selected != null && _selected.Name == "[..]")
-        {
-            LoadDir(_selected.FullPath, isLeft: true);
-            LeftList.SelectedItem = null;
-            _selected = null;
-        }
-        else if (_selected != null && _selected.IsDir)
-        {
-            // Обработается кнопкой F3 или двойным кликом (TappedGesture не нужен)
-        }
     }
 
     private void RightList_SelectionChanged(object s, SelectionChangedEventArgs e)
@@ -186,12 +172,6 @@ public partial class MainPage : ContentPage
         _leftActive = false;
         _selected = e.CurrentSelection.FirstOrDefault() as FileItem;
         UpdateStatus();
-        if (_selected != null && _selected.Name == "[..]")
-        {
-            LoadDir(_selected.FullPath, isLeft: false);
-            RightList.SelectedItem = null;
-            _selected = null;
-        }
     }
 
     private void UpdateStatus()
@@ -204,23 +184,40 @@ public partial class MainPage : ContentPage
 
     private async void BtnView_Click(object s, EventArgs e)
     {
-        if (_selected == null) return;
+        if (_selected == null)
+        {
+            await DisplayAlert("F3 Просмотр", "Сначала выберите файл в одной из панелей.", "OK");
+            return;
+        }
+
+        // Для папки — войти
         if (_selected.IsDir) { LoadDir(_selected.FullPath, _leftActive); return; }
 
-        string[] textExts = { ".txt", ".log", ".cs", ".xml", ".json", ".md", ".ini", ".cfg", ".yaml", ".xaml", ".html" };
+        string[] textExts = { ".txt", ".log", ".cs", ".xml", ".json", ".md",
+                               ".ini", ".cfg", ".yaml", ".yml", ".xaml", ".html",
+                               ".css", ".js", ".ts", ".py", ".bat", ".cmd" };
+
         if (textExts.Contains(Path.GetExtension(_selected.FullPath).ToLower()))
         {
             try
             {
+                long fileSize = new FileInfo(_selected.FullPath).Length;
+                if (fileSize > 5 * 1024 * 1024)
+                {
+                    await DisplayAlert("Файл слишком большой", $"Размер {FormatSize(fileSize)} — открытие недоступно.", "OK");
+                    return;
+                }
                 string content = await File.ReadAllTextAsync(_selected.FullPath);
-                string preview = content.Length > 3000 ? content[..3000] + "\n\n[...файл обрезан...]" : content;
-                await DisplayAlert($"📄 {_selected.Name}", preview, "Закрыть");
+                string preview = content.Length > 3000 ? content[..3000] + "\n\n[...обрезано, файл {FormatSize(fileSize)}...]" : content;
+                await DisplayAlert($"📄 {_selected.Name}  ({_selected.SizeStr})", preview, "Закрыть");
             }
-            catch (Exception ex) { await DisplayAlert("Ошибка", ex.Message, "OK"); }
+            catch (Exception ex) { await DisplayAlert("Ошибка чтения", ex.Message, "OK"); }
         }
         else
         {
-            await DisplayAlert("Файл", $"Тип: {Path.GetExtension(_selected.FullPath)}\nРазмер: {_selected.SizeStr}\nДата: {_selected.Date}", "OK");
+            await DisplayAlert($"📄 {_selected.Name}",
+                $"Тип файла: {Path.GetExtension(_selected.FullPath)}\nРазмер: {_selected.SizeStr}\nДата изменения: {_selected.Date}\nПуть: {_selected.FullPath}",
+                "OK");
         }
     }
 
@@ -331,14 +328,25 @@ public partial class MainPage : ContentPage
         await DisplayAlert($"Размер: {_selected.Name}", FormatSize(size), "OK");
     }
 
-    private void BtnFav_Click(object s, EventArgs e)
+    private async void BtnFav_Click(object s, EventArgs e)
     {
         string path = _selected?.FullPath ?? ActivePath;
-        if (_favorites.Contains(path)) _favorites.Remove(path);
-        else _favorites.Add(path);
-        File.WriteAllLines(_favsFile, _favorites);
-        UpdateFavPanel();
-        RefreshBoth();
+        string label = Path.GetFileName(path);
+        if (string.IsNullOrEmpty(label)) label = path;
+
+        if (_favorites.Contains(path))
+        {
+            _favorites.Remove(path);
+            await DisplayAlert("Избранное", $"Убрано из избранного:\n{label}", "OK");
+        }
+        else
+        {
+            _favorites.Add(path);
+            await DisplayAlert("Избранное", $"Добавлено в избранное:\n{label}", "OK");
+        }
+
+        try { await File.WriteAllLinesAsync(_favsFile, _favorites); } catch { }
+        Dispatcher.Dispatch(() => { UpdateFavPanel(); RefreshBoth(); });
     }
 
     // ═══════════ Избранное ═══════════
@@ -361,21 +369,74 @@ public partial class MainPage : ContentPage
         {
             string lbl = Path.GetFileName(fav);
             if (string.IsNullOrEmpty(lbl)) lbl = fav;
-            var btn = new Button
+            string path = fav;
+
+            var grid = new Grid
+            {
+                ColumnDefinitions = new ColumnDefinitionCollection
+                {
+                    new ColumnDefinition { Width = GridLength.Auto },
+                    new ColumnDefinition { Width = GridLength.Auto }
+                }
+            };
+
+            var mainBtn = new Button
             {
                 Text = $"⭐ {lbl}",
-                BackgroundColor = Color.FromArgb("#3A3A3A"),
+                BackgroundColor = Colors.Transparent,
                 TextColor = Color.FromArgb("#FFD700"),
-                CornerRadius = 4,
-                Padding = new Thickness(8, 4),
+                Padding = new Thickness(8, 4, 4, 4),
                 FontSize = 12,
-                BorderWidth = 0
+                BorderWidth = 0,
+                CornerRadius = 0
             };
-            string path = fav;
-            btn.Clicked += (_, _) =>
+            mainBtn.Clicked += async (_, _) =>
             {
                 if (Directory.Exists(path)) LoadDir(path, _leftActive);
-                else DisplayAlert("Избранное", $"Путь не найден: {path}", "OK");
+                else if (File.Exists(path))
+                {
+                    try
+                    {
+                        await Launcher.Default.OpenAsync(new OpenFileRequest(Path.GetFileName(path), new ReadOnlyFile(path)));
+                    }
+                    catch (Exception ex)
+                    {
+                        await DisplayAlert("Ошибка", ex.Message, "OK");
+                    }
+                }
+                else await DisplayAlert("Избранное", $"Путь не найден: {path}", "OK");
+            };
+
+            var closeBtn = new Button
+            {
+                Text = "✖",
+                BackgroundColor = Colors.Transparent,
+                TextColor = Color.FromArgb("#A0A0A0"),
+                Padding = new Thickness(4, 4, 8, 4),
+                FontSize = 10,
+                BorderWidth = 0,
+                CornerRadius = 0
+            };
+            closeBtn.Clicked += async (_, _) =>
+            {
+                if (_favorites.Contains(path))
+                {
+                    _favorites.Remove(path);
+                    try { await File.WriteAllLinesAsync(_favsFile, _favorites); } catch { }
+                    Dispatcher.Dispatch(() => { UpdateFavPanel(); RefreshBoth(); });
+                }
+            };
+
+            grid.Add(mainBtn, 0, 0);
+            grid.Add(closeBtn, 1, 0);
+
+            var btn = new Border
+            {
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = new CornerRadius(4) },
+                BackgroundColor = Color.FromArgb("#3A3A3A"),
+                StrokeThickness = 0,
+                Padding = 0,
+                Content = grid
             };
             FavPanel.Children.Add(btn);
         }
@@ -421,6 +482,37 @@ public partial class MainPage : ContentPage
         ".docx" or ".doc"                                           => "📄",
         _                                                           => "📄"
     };
+
+    private void LeftItem_DoubleTapped(object s, TappedEventArgs e)
+    {
+        if (e.Parameter is FileItem item)
+            HandleDoubleClick(item, isLeft: true);
+    }
+
+    private void RightItem_DoubleTapped(object s, TappedEventArgs e)
+    {
+        if (e.Parameter is FileItem item)
+            HandleDoubleClick(item, isLeft: false);
+    }
+
+    private async void HandleDoubleClick(FileItem item, bool isLeft)
+    {
+        if (item.IsDir)
+        {
+            LoadDir(item.FullPath, isLeft);
+        }
+        else
+        {
+            try
+            {
+                await Launcher.Default.OpenAsync(new OpenFileRequest(item.Name, new ReadOnlyFile(item.FullPath)));
+            }
+            catch (Exception ex)
+            {
+                await DisplayAlert("Ошибка", ex.Message, "OK");
+            }
+        }
+    }
 }
 
 public class FileItem

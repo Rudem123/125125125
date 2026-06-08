@@ -24,15 +24,16 @@
                 <Label Text="⭐ Только избранные" VerticalOptions="Center" FontSize="14"/>
             </HorizontalStackLayout>
 
-            <!-- Список паролей -->
+            <!-- Список паролей — Multiple selection -->
             <Frame Padding="0" CornerRadius="10" HasShadow="True" IsClippedToBounds="True" BackgroundColor="White">
-                <CollectionView x:Name="PasswordsList" SelectionMode="Single"
+                <CollectionView x:Name="PasswordsList"
+                                SelectionMode="Multiple"
                                 SelectionChanged="PasswordsList_SelectionChanged"
                                 EmptyView="Нет сохранённых паролей">
                     <CollectionView.ItemTemplate>
                         <DataTemplate>
-                            <Grid Padding="12,10" ColumnDefinitions="Auto,*,Auto">
-                                <!-- Звезда -->
+                            <Grid Padding="12,10" ColumnDefinitions="Auto,*,Auto,Auto">
+                                <!-- Звезда (избранное) -->
                                 <Button Grid.Column="0" Text="{Binding FavIcon}" FontSize="20"
                                         BackgroundColor="Transparent" BorderWidth="0"
                                         Padding="0" WidthRequest="36"
@@ -42,8 +43,13 @@
                                     <Label Text="{Binding Site}" FontAttributes="Bold" FontSize="15"/>
                                     <Label Text="{Binding Username}" TextColor="Gray" FontSize="13"/>
                                 </VerticalStackLayout>
+                                <!-- Кнопка показать пароль -->
+                                <Button Grid.Column="2" Text="👁" FontSize="16"
+                                        BackgroundColor="Transparent" BorderWidth="0"
+                                        Padding="4"
+                                        Command="{Binding ShowPasswordCommand}"/>
                                 <!-- Копировать пароль -->
-                                <Button Grid.Column="2" Text="🔑" FontSize="18"
+                                <Button Grid.Column="3" Text="🔑" FontSize="18"
                                         BackgroundColor="Transparent" BorderWidth="0"
                                         Padding="4"
                                         Command="{Binding CopyPasswordCommand}"/>
@@ -53,7 +59,7 @@
                 </CollectionView>
             </Frame>
 
-            <!-- Действия с выбранной записью -->
+            <!-- Действия с выбранными записями -->
             <Frame x:Name="ActionsFrame" Padding="12" CornerRadius="10" HasShadow="True"
                    BackgroundColor="#EEF4FF" IsVisible="False">
                 <VerticalStackLayout Spacing="8">
@@ -65,9 +71,9 @@
                         <Button Text="🔑 Пароль" Clicked="CopyPassword_Click"
                                 BackgroundColor="#0078D7" TextColor="White"
                                 CornerRadius="8" HorizontalOptions="FillAndExpand"/>
-                        <Button Text="👁" Clicked="ShowPassword_Click"
-                                BackgroundColor="#17A2B8" TextColor="White"
-                                CornerRadius="8" WidthRequest="50"/>
+                        <Button Text="⭐ Избр." Clicked="ToggleFav_Click"
+                                BackgroundColor="#FFC107" TextColor="#333"
+                                CornerRadius="8" HorizontalOptions="FillAndExpand"/>
                         <Button Text="🗑" Clicked="Delete_Click"
                                 BackgroundColor="#DC3545" TextColor="White"
                                 CornerRadius="8" WidthRequest="50"/>
@@ -84,7 +90,18 @@
                 <VerticalStackLayout Spacing="10">
                     <Entry x:Name="TxtSite" Placeholder="Сайт / Приложение"/>
                     <Entry x:Name="TxtUsername" Placeholder="Логин / Email"/>
-                    <Entry x:Name="TxtPassword" Placeholder="Пароль" IsPassword="True"/>
+
+                    <!-- Поле пароля с глазиком -->
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Entry x:Name="TxtPassword" Grid.Column="0"
+                               Placeholder="Пароль" IsPassword="True"/>
+                        <Button x:Name="BtnEye" Grid.Column="1"
+                                Text="👁" FontSize="18"
+                                BackgroundColor="Transparent" BorderWidth="0"
+                                Padding="8,0" WidthRequest="50"
+                                Clicked="EyeToggle_Click"/>
+                    </Grid>
+
                     <HorizontalStackLayout Spacing="10">
                         <Button Text="💾 Сохранить" Clicked="Save_Click"
                                 BackgroundColor="#0078D7" TextColor="White"
@@ -139,19 +156,38 @@
 
             <!-- Шифрование -->
             <BoxView HeightRequest="1" Color="#DDD" Margin="0,4"/>
-            <Label Text="🔑 Мастер-пароль (шифрование AES)" FontAttributes="Bold" FontSize="16" TextColor="#333"/>
+            <Label Text="🔐 Защита паролей (AES-256)" FontAttributes="Bold" FontSize="16" TextColor="#333"/>
             <Frame Padding="14" CornerRadius="10" HasShadow="True" BackgroundColor="White">
                 <VerticalStackLayout Spacing="10">
-                    <Entry x:Name="MasterPwBox" Placeholder="Введите мастер-пароль..." IsPassword="True"/>
-                    <Button Text="🔒 Применить и зашифровать" Clicked="ApplyMaster_Click"
-                            BackgroundColor="#6F42C1" TextColor="White" CornerRadius="8"/>
-                    <Label x:Name="MasterStatus" Text="⚠ Мастер-пароль не задан"
+                    <!-- Объяснение -->
+                    <Label FontSize="13" TextColor="#555"
+                           Text="💡 Мастер-пароль — это твой личный ключ шифрования. Если задать его, все пароли в файле будут зашифрованы и нечитаемы без него. Запомни его — без мастер-пароля восстановить данные невозможно."/>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Entry x:Name="MasterPwBox" Grid.Column="0"
+                               Placeholder="Придумай мастер-пароль..." IsPassword="True"/>
+                        <Button x:Name="BtnMasterEye" Grid.Column="1"
+                                Text="👁" FontSize="18"
+                                BackgroundColor="Transparent" BorderWidth="0"
+                                Padding="8,0" WidthRequest="50"
+                                Clicked="MasterEyeToggle_Click"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Button x:Name="BtnApplyMaster" Grid.Column="0" Text="🔒 Включить шифрование" Clicked="ApplyMaster_Click"
+                                BackgroundColor="#6F42C1" TextColor="White" CornerRadius="8"/>
+                        <Button x:Name="BtnClearMaster" Grid.Column="1"
+                                Text="✖ Сброс" Clicked="ClearMaster_Click"
+                                BackgroundColor="#DC3545" TextColor="White"
+                                CornerRadius="8" WidthRequest="90" Margin="8,0,0,0"
+                                IsVisible="False"/>
+                    </Grid>
+                    <Label x:Name="MasterStatus"
+                           Text="⚠ Шифрование выключено — пароли хранятся в открытом виде"
                            TextColor="#DC3545" FontSize="12"/>
                 </VerticalStackLayout>
             </Frame>
 
             <!-- Экспорт -->
-            <Button Text="📊 Экспорт в CSV" Clicked="ExportCsv_Click"
+            <Button Text="📊 Экспорт в Excel (CSV)" Clicked="ExportCsv_Click"
                     BackgroundColor="#1D7044" TextColor="White"
                     CornerRadius="10" Margin="0,4"/>
 

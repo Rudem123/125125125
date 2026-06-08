@@ -49,6 +49,9 @@
                         <DataTemplate>
                             <Grid Padding="6,7" ColumnDefinitions="Auto,*,80,90"
                                   BackgroundColor="{Binding RowBg}">
+                                <Grid.GestureRecognizers>
+                                    <TapGestureRecognizer NumberOfTapsRequired="2" Tapped="LeftItem_DoubleTapped" CommandParameter="{Binding .}"/>
+                                </Grid.GestureRecognizers>
                                 <Label Grid.Column="0" Text="{Binding Icon}" FontSize="16" VerticalOptions="Center" WidthRequest="24"/>
                                 <Label Grid.Column="1" Text="{Binding Name}" FontSize="13"
                                        FontAttributes="{Binding FontAttr}" VerticalOptions="Center"
@@ -100,6 +103,9 @@
                         <DataTemplate>
                             <Grid Padding="6,7" ColumnDefinitions="Auto,*,80,90"
                                   BackgroundColor="{Binding RowBg}">
+                                <Grid.GestureRecognizers>
+                                    <TapGestureRecognizer NumberOfTapsRequired="2" Tapped="RightItem_DoubleTapped" CommandParameter="{Binding .}"/>
+                                </Grid.GestureRecognizers>
                                 <Label Grid.Column="0" Text="{Binding Icon}" FontSize="16" VerticalOptions="Center" WidthRequest="24"/>
                                 <Label Grid.Column="1" Text="{Binding Name}" FontSize="13"
                                        FontAttributes="{Binding FontAttr}" VerticalOptions="Center"
